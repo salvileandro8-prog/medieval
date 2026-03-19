@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Survival Medieval</title>
+<style>
+body { margin:0; background:#222; color:white; font-family:sans-serif; }
+canvas { background:#87CEEB; display:block; margin:auto; }
+#ui { position:absolute; top:10px; left:10px; }
+button { margin:2px; }
+</style>
+</head>
+<body>
+
+<div id="ui">
+  ❤️ Vida: <span id="vida">100</span><br>
+  🪵 Madera: <span id="madera">0</span><br>
+  🪨 Piedra: <span id="piedra">0</span><br>
+  💰 Oro: <span id="oro">0</span><br>
+
+  <br>
+  🗡️ Tienda:
+  <button onclick="comprar('cuchillo')">Cuchillo</button>
+  <button onclick="comprar('hacha')">Hacha</button>
+  <button onclick="comprar('espada')">Espada</button>
+</div>
+
+<canvas id="game" width="800" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let player = {
+  x: 100, y: 300, w: 20, h: 20,
+  vx:0, vy:0,
+  vida:100,
+  arma:"cuchillo"
+};
+
+let recursos = { madera:0, piedra:0, oro:0 };
+
+let enemigos = [
+  {x:600, y:300, vida:50}
+];
+
+let gravedad = 0.5;
+let suelo = 320;
+
+let teclas = {};
+
+document.addEventListener("keydown", e => teclas[e.key]=true);
+document.addEventListener("keyup", e => teclas[e.key]=false);
+
+function comprar(tipo){
+  if(tipo=="cuchillo" && recursos.oro>=5){
+    player.arma="cuchillo"; recursos.oro-=5;
+  }
+  if(tipo=="hacha" && recursos.oro>=10){
+    player.arma="hacha"; recursos.oro-=10;
+  }
+  if(tipo=="espada" && recursos.oro>=20){
+    player.arma="espada"; recursos.oro-=20;
+  }
+}
+
+function daño(){
+  if(player.arma=="cuchillo") return 5;
+  if(player.arma=="hacha") return 10;
+  if(player.arma=="espada") return 20;
+}
+
+function update(){
+  // movimiento
+  if(teclas["a"]) player.vx=-3;
+  else if(teclas["d"]) player.vx=3;
+  else player.vx=0;
+
+  if(teclas["w"] && player.y>=suelo) player.vy=-10;
+
+  player.vy += gravedad;
+  player.x += player.vx;
+  player.y += player.vy;
+
+  if(player.y>suelo){
+    player.y=suelo;
+    player.vy=0;
+  }
+
+  // atacar
+  if(teclas[" "]){
+    enemigos.forEach(e=>{
+      if(Math.abs(player.x - e.x)<40){
+        e.vida -= daño();
+      }
+    });
+  }
+
+  // enemigos
+  enemigos.forEach(e=>{
+    if(e.vida<=0){
+      recursos.oro+=5;
+      e.x = Math.random()*700+50;
+      e.vida = 50;
+    }
+
+    // daño al jugador
+    if(Math.abs(player.x - e.x)<20){
+      player.vida -= 0.2;
+    }
+  });
+
+  document.getElementById("vida").textContent = Math.floor(player.vida);
+  document.getElementById("oro").textContent = recursos.oro;
+}
+
+function draw(){
+  ctx.clearRect(0,0,800,400);
+
+  // suelo
+  ctx.fillStyle="green";
+  ctx.fillRect(0,340,800,60);
+
+  // jugador
+  ctx.fillStyle="blue";
+  ctx.fillRect(player.x, player.y, player.w, player.h);
+
+  // enemigos (dragón simple)
+  ctx.fillStyle="red";
+  enemigos.forEach(e=>{
+    ctx.fillRect(e.x, e.y, 30, 20);
+  });
+}
+
+function gameLoop(){
+  update();
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
